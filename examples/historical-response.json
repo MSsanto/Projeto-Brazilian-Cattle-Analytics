@@ -1,0 +1,40 @@
+[
+  {
+    "id": "105",
+    "variavel": "Efetivo dos rebanhos",
+    "unidade": "Cabeças",
+    "resultados": [
+      {
+        "classificacoes": [
+          {
+            "id": "79",
+            "nome": "Tipo de rebanho",
+            "categoria": {
+              "2670": "Bovino"
+            }
+          }
+        ],
+        "series": [
+          {
+            "localidade": {
+              "id": "1",
+              "nivel": {
+                "id": "N1",
+                "nome": "Brasil"
+              },
+              "nome": "Brasil"
+            },
+            "serie": {
+              "2020": "217836282",
+              "2021": "224601992",
+              "2022": "234851536",
+              "2023": "238620910",
+              "2024": "238213713",
+              "2025": "234251041"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
