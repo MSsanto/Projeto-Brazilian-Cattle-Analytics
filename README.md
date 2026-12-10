@@ -1,34 +1,30 @@
-# Brazilian Cattle Analytics — Desafio Sahid
+# Brazilian Cattle Analytics
 
-Projeto de consumo e testes de APIs REST com Postman, usando um caso real de dados sobre rebanho bovino brasileiro.
+Desafio técnico Sahid — consumo e validação de API REST com Postman.
 
-## Objetivo
+O projeto explora a API pública de Agregados do IBGE para consultar o efetivo bovino brasileiro. A proposta de produto é uma plataforma de inteligência pecuária para cooperativas, consultorias e analistas, usando dados oficiais como base de análise territorial e histórica.
 
-Consultar a API pública de Agregados do IBGE, interpretar respostas JSON, validar status HTTP, parâmetros e conteúdo com testes automatizados no Postman. O projeto é voltado à demonstração técnica do desafio Sahid, não à reprodução integral de um pipeline de dados.
+## Resultado
 
-## Primeira requisição
+Em 10/12/2026, a coleção executou oito requisições e 57 testes no Postman Runner, todos aprovados, sem environment. Duração: 4,088 s.
 
-- Método: `GET`
-- Endpoint: `https://servicodados.ibge.gov.br/api/v3/agregados/3939/periodos/2024/variaveis/105`
-- Query parameter `localidades`: `N3[all]` (todas as unidades da federação)
-- Query parameter `classificacao`: `79[2670]` (categoria bovinos)
-- Header: `Accept: application/json`
+O dashboard integrado ao Postman Visualizer apresentou 234.251.041 cabeças em 2025, crescimento de 7,54% desde 2020 e variação anual de -1,66%.
 
-```http
-GET https://servicodados.ibge.gov.br/api/v3/agregados/3939/periodos/2024/variaveis/105?localidades=N3[all]&classificacao=79[2670]
-Accept: application/json
-```
+## Execução
 
-A disponibilidade do ano e o formato retornado serão confirmados na execução. Não presumimos resultados sem testá-los.
+Importe a coleção JSON entregue com o desafio no Postman, selecione Run collection e execute as oito requisições na ordem apresentada, com uma iteração e sem environment. O ano principal é configurável na variável ano (2025). A série histórica usa os seis últimos períodos disponíveis. Abra a requisição 05 e selecione Visualize após a execução.
 
-## Etapas
+## Documentação
 
-1. Construir a requisição no Postman.
-2. Conferir o JSON e documentar o contrato observado.
-3. Criar testes automatizados para respostas válidas.
-4. Explorar cenários de erro e documentar as respostas reais.
-5. Exportar a coleção Postman e preparar a demonstração narrada.
+- [API e parâmetros](docs/API.md)
+- [Testes e resultados](docs/TESTS.md)
+- [Exemplo de resposta histórica](examples/historical-response.json)
+- [Roteiro da demonstração](docs/WEBINAR.md)
 
-## Origem do caso de uso
+## Limitações
 
-Baseado em [Exportacaodegado](https://github.com/MSsanto/Exportacaodegado), particularmente na extração de dados da API do IBGE em `src/extract_ibge.py`. Os dados de exportação do projeto original são obtidos sobretudo de arquivos oficiais do MDIC; não se afirma aqui uma integração de API Comex Stat já implementada.
+Os dados são anuais, não preços ou estimativas em tempo real. Tabela e variável inexistentes retornaram HTTP 500; período indisponível retornou HTTP 200 com array vazio. Os testes negativos registram o comportamento observado.
+
+O caso de uso deriva do projeto [Exportacaodegado](https://github.com/MSsanto/Exportacaodegado), que utiliza a API do IBGE e arquivos oficiais do MDIC. Este protótipo concentra-se exclusivamente no IBGE.
+
+Fonte: [API de Agregados v3](https://servicodados.ibge.gov.br/api/docs/agregados?versao=3), [SIDRA 3939](https://sidra.ibge.gov.br/tabela/3939).
