@@ -19,7 +19,6 @@ Baixe a [coleção Postman](postman/Brazilian_Cattle_Analytics.postman_collectio
 - [API e parâmetros](docs/API.md)
 - [Testes e resultados](docs/TESTS.md)
 - [Exemplo de resposta histórica](examples/historical-response.json)
-- [Roteiro da demonstração](docs/WEBINAR.md)
 
 ## Reprodução independente
 
