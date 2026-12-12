@@ -1,0 +1,881 @@
+{
+  "info": {
+    "_postman_id": "6a7a0127-5a93-4510-89af-660689b400b7",
+    "name": "Brazilian Cattle Analytics — IBGE API (Revisada)",
+    "description": "Execute a coleção completa na ordem apresentada. Ano principal configurável (2025); série histórica usa os seis períodos mais recentes. As variáveis dinâmicas são inicializadas na primeira requisição. Fonte: https://servicodados.ibge.gov.br/api/docs/agregados?versao=3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60492626",
+    "_collection_link": "https://go.postman.co/collection/60492626-6a7a0127-5a93-4510-89af-660689b400b7?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - Consultar metadados da tabela",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const dados = pm.response.json();",
+              "",
+              "pm.test(\"Status HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Resposta em formato JSON\", function () {",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test(\"Tabela corresponde à solicitada\", function () {",
+              "    pm.expect(String(dados.id)).to.eql(",
+              "        pm.collectionVariables.get(\"tabela\")",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"Pesquisa da Pecuária Municipal\", function () {",
+              "    pm.expect(dados.pesquisa)",
+              "        .to.eql(\"Pesquisa da Pecuária Municipal\");",
+              "});",
+              "",
+              "pm.test(\"Periodicidade anual\", function () {",
+              "    pm.expect(dados.periodicidade.frequencia)",
+              "        .to.eql(\"anual\");",
+              "});",
+              "",
+              "pm.test(\"Ano configurado está dentro do período disponível\", function () {",
+              "    const ano = Number(",
+              "        pm.collectionVariables.get(\"ano\")",
+              "    );",
+              "",
+              "    pm.expect(ano).to.be.within(",
+              "        dados.periodicidade.inicio,",
+              "        dados.periodicidade.fim",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"Variável de efetivo dos rebanhos disponível\", function () {",
+              "    const variavel = dados.variaveis.find(item =>",
+              "        String(item.id) ===",
+              "        pm.collectionVariables.get(\"variavel\")",
+              "    );",
+              "",
+              "    pm.expect(variavel).to.exist;",
+              "    pm.expect(variavel.unidade).to.eql(\"Cabeças\");",
+              "});",
+              "",
+              "pm.test(\"Categoria bovino disponível\", function () {",
+              "    const classificacao = dados.classificacoes",
+              "        .find(item => item.id === 79);",
+              "",
+              "    pm.expect(classificacao).to.exist;",
+              "",
+              "    const bovino = classificacao.categorias",
+              "        .find(item => item.id === 2670);",
+              "",
+              "    pm.expect(bovino).to.exist;",
+              "    pm.expect(bovino.nome).to.eql(\"Bovino\");",
+              "});",
+              "",
+              "pm.test(\"Níveis territoriais nacional e estadual disponíveis\", function () {",
+              "    pm.expect(dados.nivelTerritorial.Administrativo)",
+              "        .to.include.members([\"N1\", \"N3\"]);",
+              "});",
+              "",
+              "console.log(\"Primeiro ano:\", dados.periodicidade.inicio);",
+              "console.log(\"Último ano:\", dados.periodicidade.fim);",
+              ""
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const variaveisDinamicas = [",
+              "    \"totalUFs\",",
+              "    \"anoTotalUFs\",",
+              "    \"primeiroAnoDisponivel\",",
+              "    \"ultimoAnoDisponivel\",",
+              "    \"periodosHistoricos\"",
+              "];",
+              "",
+              "variaveisDinamicas.forEach(nome => {",
+              "    pm.collectionVariables.unset(nome);",
+              "});",
+              "",
+              "console.log(\"Variáveis dinâmicas reinicializadas.\");",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/agregados/{{tabela}}/metadados",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "agregados",
+            "{{tabela}}",
+            "metadados"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "02 - Consultar períodos disponíveis",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const dados = pm.response.json();",
+              "const anos = dados.map(item => Number(item.id));",
+              "const primeiroAno = Math.min(...anos);",
+              "const ultimoAno = Math.max(...anos);",
+              "pm.test(\"Status HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Resposta em formato JSON\", () => pm.response.to.be.json);",
+              "pm.test(\"Lista de períodos não está vazia\", () => pm.expect(dados).to.be.an(\"array\").that.is.not.empty);",
+              "pm.test(\"Todos os períodos possuem anos válidos\", () => dados.forEach(item => pm.expect(item.id).to.match(/^\\d{4}$/)));",
+              "pm.test(\"Não existem períodos duplicados\", () => pm.expect(new Set(anos).size).to.eql(anos.length));",
+              "pm.test(\"Ano configurado está disponível\", () => pm.expect(anos).to.include(Number(pm.collectionVariables.get(\"ano\"))));",
+              "pm.test(\"Último período identificado corretamente\", () => { pm.expect(ultimoAno).to.be.at.least(primeiroAno); pm.expect(anos).to.include(ultimoAno); });",
+              "const periodosHistoricos = [...anos].sort((a,b) => a-b).slice(-6).join(\"|\");",
+              "pm.test(\"Seis períodos históricos selecionados\", () => pm.expect(periodosHistoricos.split(\"|\")).to.have.lengthOf(6));",
+              "pm.collectionVariables.set(\"primeiroAnoDisponivel\", String(primeiroAno));",
+              "pm.collectionVariables.set(\"ultimoAnoDisponivel\", String(ultimoAno));",
+              "pm.collectionVariables.set(\"periodosHistoricos\", periodosHistoricos);",
+              "console.log(\"Série histórica:\", periodosHistoricos);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/agregados/{{tabela}}/periodos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "agregados",
+            "{{tabela}}",
+            "periodos"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03 - Consultar rebanho bovino por UF",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const dados = pm.response.json();",
+              "const ano = pm.collectionVariables.get(\"ano\");",
+              "const variavel = pm.collectionVariables.get(\"variavel\");",
+              "const series = dados[0].resultados[0].series;",
+              "",
+              "pm.test(\"Status HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Resposta em formato JSON\", function () {",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test(\"Variável retornada corresponde à solicitada\", function () {",
+              "    pm.expect(dados[0].id).to.eql(variavel);",
+              "});",
+              "",
+              "pm.test(\"Unidade de medida em cabeças\", function () {",
+              "    pm.expect(dados[0].unidade).to.eql(\"Cabeças\");",
+              "});",
+              "",
+              "pm.test(\"Retorna as 27 Unidades da Federação\", function () {",
+              "    pm.expect(series).to.have.lengthOf(27);",
+              "});",
+              "",
+              "pm.test(\"Não existem UFs duplicadas\", function () {",
+              "    const ids = series.map(item => item.localidade.id);",
+              "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+              "});",
+              "",
+              "pm.test(\"Todas as UFs possuem dados de \" + ano, function () {",
+              "    series.forEach(item => {",
+              "        pm.expect(item.serie).to.have.property(ano);",
+              "    });",
+              "});",
+              "",
+              "pm.test(\"Efetivo bovino possui valores válidos\", function () {",
+              "    series.forEach(item => {",
+              "        const valor = item.serie[ano];",
+              "        pm.expect(String(valor)).to.match(/^\\d+$/);",
+              "    });",
+              "});",
+              "",
+              "const totalUFs = series.reduce((total, item) => {",
+              "    return total + Number(item.serie[ano]);",
+              "}, 0);",
+              "",
+              "pm.collectionVariables.set(\"totalUFs\", String(totalUFs));",
+              "pm.collectionVariables.set(\"anoTotalUFs\", ano);",
+              "",
+              "console.log(\"Ano:\", ano);",
+              "console.log(\"Total das UFs:\", totalUFs);",
+              "",
+              "pm.test(\"Soma dos rebanhos estaduais válida\", function () {",
+              "    pm.expect(totalUFs).to.be.above(0);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/agregados/{{tabela}}/periodos/{{ano}}/variaveis/{{variavel}}?localidades={{localidades}}&classificacao={{classificacao}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "agregados",
+            "{{tabela}}",
+            "periodos",
+            "{{ano}}",
+            "variaveis",
+            "{{variavel}}"
+          ],
+          "query": [
+            {
+              "key": "localidades",
+              "value": "{{localidades}}"
+            },
+            {
+              "key": "classificacao",
+              "value": "{{classificacao}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04 - Consultar rebanho bovino nacional",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const dados = pm.response.json();",
+              "const ano = pm.collectionVariables.get(\"ano\");",
+              "const resultado = dados[0].resultados[0];",
+              "const series = resultado.series;",
+              "",
+              "pm.test(\"Status HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Resposta em formato JSON\", function () {",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test(\"Variável retornada corresponde à solicitada\", function () {",
+              "    pm.expect(dados[0].id).to.eql(",
+              "        pm.collectionVariables.get(\"variavel\")",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"Unidade de medida em cabeças\", function () {",
+              "    pm.expect(dados[0].unidade).to.eql(\"Cabeças\");",
+              "});",
+              "",
+              "pm.test(\"Retorna apenas um registro nacional\", function () {",
+              "    pm.expect(series).to.have.lengthOf(1);",
+              "});",
+              "",
+              "pm.test(\"Localidade corresponde ao Brasil\", function () {",
+              "    pm.expect(series[0].localidade.id).to.eql(\"1\");",
+              "    pm.expect(series[0].localidade.nivel.id).to.eql(\"N1\");",
+              "});",
+              "",
+              "pm.test(\"Categoria corresponde a bovinos\", function () {",
+              "    pm.expect(resultado.classificacoes[0].categoria[\"2670\"])",
+              "        .to.eql(\"Bovino\");",
+              "});",
+              "",
+              "pm.test(\"Efetivo nacional válido para \" + ano, function () {",
+              "    const valor = series[0].serie[ano];",
+              "    pm.expect(String(valor)).to.match(/^\\d+$/);",
+              "    pm.expect(Number(valor)).to.be.above(0);",
+              "});",
+              "",
+              "const totalUFs = Number(",
+              "    pm.collectionVariables.get(\"totalUFs\")",
+              ");",
+              "",
+              "const anoTotalUFs = pm.collectionVariables.get(\"anoTotalUFs\");",
+              "const totalBrasil = Number(series[0].serie[ano]);",
+              "",
+              "pm.test(\"Dados estaduais disponíveis para comparação\", function () {",
+              "    pm.expect(totalUFs).to.be.above(0);",
+              "});",
+              "",
+              "pm.test(\"Consultas correspondem ao mesmo ano\", function () {",
+              "    pm.expect(anoTotalUFs).to.eql(ano);",
+              "});",
+              "",
+              "pm.test(\"Soma das UFs corresponde ao total nacional\", function () {",
+              "    pm.expect(anoTotalUFs).to.eql(ano);",
+              "    pm.expect(totalUFs).to.eql(totalBrasil);",
+              "});",
+              "",
+              "console.log(\"Total das UFs:\", totalUFs);",
+              "console.log(\"Total nacional:\", totalBrasil);",
+              "console.log(\"Diferença:\", totalBrasil - totalUFs);",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/agregados/{{tabela}}/periodos/{{ano}}/variaveis/{{variavel}}?localidades=N1[all]&classificacao={{classificacao}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "agregados",
+            "{{tabela}}",
+            "periodos",
+            "{{ano}}",
+            "variaveis",
+            "{{variavel}}"
+          ],
+          "query": [
+            {
+              "key": "localidades",
+              "value": "N1[all]"
+            },
+            {
+              "key": "classificacao",
+              "value": "{{classificacao}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05 - Consultar série histórica do rebanho",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const dados = pm.response.json();",
+              "const resultado = dados[0].resultados[0];",
+              "const series = resultado.series;",
+              "const historico = series[0].serie;",
+              "",
+              "const anos = pm.collectionVariables",
+              "    .get(\"periodosHistoricos\")",
+              "    .split(\"|\");",
+              "",
+              "pm.test(\"Status HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Resposta em formato JSON\", function () {",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test(\"Variável retornada corresponde à solicitada\", function () {",
+              "    pm.expect(dados[0].id).to.eql(",
+              "        pm.collectionVariables.get(\"variavel\")",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"Unidade de medida em cabeças\", function () {",
+              "    pm.expect(dados[0].unidade).to.eql(\"Cabeças\");",
+              "});",
+              "",
+              "pm.test(\"Localidade corresponde ao Brasil\", function () {",
+              "    pm.expect(series).to.have.lengthOf(1);",
+              "    pm.expect(series[0].localidade.id).to.eql(\"1\");",
+              "    pm.expect(series[0].localidade.nivel.id).to.eql(\"N1\");",
+              "});",
+              "",
+              "pm.test(\"Categoria corresponde a bovinos\", function () {",
+              "    pm.expect(resultado.classificacoes[0].categoria[\"2670\"])",
+              "        .to.eql(\"Bovino\");",
+              "});",
+              "",
+              "pm.test(\"Retorna exatamente os seis anos solicitados\", function () {",
+              "    pm.expect(Object.keys(historico))",
+              "        .to.have.members(anos);",
+              "});",
+              "",
+              "pm.test(\"Todos os valores históricos são válidos\", function () {",
+              "    anos.forEach(ano => {",
+              "        pm.expect(String(historico[ano])).to.match(/^\\d+$/);",
+              "        pm.expect(Number(historico[ano])).to.be.above(0);",
+              "    });",
+              "});",
+              "",
+              "const registros = Object.entries(historico)",
+              "    .sort(([a], [b]) => Number(a) - Number(b))",
+              "    .map(([ano, valor]) => ({",
+              "        ano,",
+              "        valor: Number(valor)",
+              "    }));",
+              "",
+              "const primeiro = registros[0];",
+              "const ultimo = registros[registros.length - 1];",
+              "const anterior = registros[registros.length - 2];",
+              "",
+              "const crescimento =",
+              "    ((ultimo.valor / primeiro.valor) - 1) * 100;",
+              "",
+              "const variacaoAnual =",
+              "    ((ultimo.valor / anterior.valor) - 1) * 100;",
+              "",
+              "const maximo = Math.max(",
+              "    ...registros.map(item => item.valor)",
+              ");",
+              "",
+              "const formatar = valor =>",
+              "    valor.toLocaleString(\"pt-BR\");",
+              "",
+              "const template = `",
+              "<style>",
+              "    body {",
+              "        font-family: Arial, sans-serif;",
+              "        background: #0f172a;",
+              "        color: #f8fafc;",
+              "        padding: 24px;",
+              "    }",
+              "",
+              "    h1 {",
+              "        color: #38bdf8;",
+              "        margin-bottom: 4px;",
+              "    }",
+              "",
+              "    .subtitle {",
+              "        color: #94a3b8;",
+              "        margin-bottom: 24px;",
+              "    }",
+              "",
+              "    .cards {",
+              "        display: grid;",
+              "        grid-template-columns: repeat(2, 1fr);",
+              "        gap: 12px;",
+              "    }",
+              "",
+              "    .card {",
+              "        background: #1e293b;",
+              "        padding: 20px;",
+              "        border-radius: 10px;",
+              "    }",
+              "",
+              "    .value {",
+              "        font-size: 26px;",
+              "        font-weight: bold;",
+              "        margin-top: 10px;",
+              "    }",
+              "",
+              "    .chart {",
+              "        margin-top: 30px;",
+              "    }",
+              "",
+              "    .row {",
+              "        margin: 16px 0;",
+              "    }",
+              "",
+              "    .track {",
+              "        background: #1e293b;",
+              "        border-radius: 5px;",
+              "        overflow: hidden;",
+              "    }",
+              "",
+              "    .bar {",
+              "        height: 22px;",
+              "        background: #0ea5e9;",
+              "    }",
+              "",
+              "    .label {",
+              "        display: flex;",
+              "        justify-content: space-between;",
+              "        margin-bottom: 6px;",
+              "    }",
+              "",
+              "    footer {",
+              "        color: #94a3b8;",
+              "        margin-top: 30px;",
+              "        font-size: 12px;",
+              "    }",
+              "</style>",
+              "",
+              "<h1>Brazilian Cattle Analytics</h1>",
+              "",
+              "<div class=\"subtitle\">",
+              "    Brazilian Livestock Market Intelligence",
+              "</div>",
+              "",
+              "<div class=\"cards\">",
+              "    <div class=\"card\">",
+              "        Rebanho nacional",
+              "        <div class=\"value\">{{total}}</div>",
+              "    </div>",
+              "",
+              "    <div class=\"card\">",
+              "        Crescimento acumulado",
+              "        <div class=\"value\">{{crescimento}}%</div>",
+              "    </div>",
+              "",
+              "    <div class=\"card\">",
+              "        Variação anual",
+              "        <div class=\"value\">{{variacao}}%</div>",
+              "    </div>",
+              "",
+              "    <div class=\"card\">",
+              "        Período analisado",
+              "        <div class=\"value\">{{periodo}}</div>",
+              "    </div>",
+              "</div>",
+              "",
+              "<div class=\"chart\">",
+              "    <h2>Evolução do rebanho bovino</h2>",
+              "",
+              "    {{#each registros}}",
+              "        <div class=\"row\">",
+              "            <div class=\"label\">",
+              "                <span>{{ano}}</span>",
+              "                <span>{{formatado}}</span>",
+              "            </div>",
+              "",
+              "            <div class=\"track\">",
+              "                <div class=\"bar\"",
+              "                     style=\"width: {{percentual}}%\">",
+              "                </div>",
+              "            </div>",
+              "        </div>",
+              "    {{/each}}",
+              "</div>",
+              "",
+              "<footer>",
+              "    Fonte: IBGE — Pesquisa da Pecuária Municipal",
+              "    | API de Agregados v3",
+              "</footer>",
+              "`;",
+              "",
+              "pm.visualizer.set(template, {",
+              "    total: formatar(ultimo.valor),",
+              "    crescimento: crescimento.toFixed(2),",
+              "    variacao: variacaoAnual.toFixed(2),",
+              "    periodo: primeiro.ano + \" - \" + ultimo.ano,",
+              "    registros: registros.map(item => ({",
+              "        ano: item.ano,",
+              "        formatado: formatar(item.valor),",
+              "        percentual: (item.valor / maximo) * 100",
+              "    }))",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/agregados/{{tabela}}/periodos/{{periodosHistoricos}}/variaveis/{{variavel}}?localidades=N1[all]&classificacao={{classificacao}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "agregados",
+            "{{tabela}}",
+            "periodos",
+            "{{periodosHistoricos}}",
+            "variaveis",
+            "{{variavel}}"
+          ],
+          "query": [
+            {
+              "key": "localidades",
+              "value": "N1[all]"
+            },
+            {
+              "key": "classificacao",
+              "value": "{{classificacao}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06 - Consultar tabela inexistente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test(\"Tabela inexistente não retorna sucesso\", function () {",
+              "    pm.expect(pm.response.code).to.be.within(400, 599);",
+              "});",
+              "",
+              "pm.test(\"Status HTTP 500 - comportamento observado\", function () {",
+              "    pm.response.to.have.status(500);",
+              "});",
+              "",
+              "pm.test(\"Resposta de erro em formato JSON\", function () {",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test(\"Estrutura da resposta de erro válida\", function () {",
+              "    const erro = pm.response.json();",
+              "",
+              "    pm.expect(erro.statusCode).to.eql(pm.response.code);",
+              "    pm.expect(erro.message).to.be.a(\"string\").and.not.be.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/agregados/999999/metadados",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "agregados",
+            "999999",
+            "metadados"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07 - Consultar período inválido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test(\"Status HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Resposta em formato JSON\", function () {",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test(\"Resposta é um array\", function () {",
+              "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Período inválido não retorna registros\", function () {",
+              "    pm.expect(pm.response.json()).to.be.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/agregados/{{tabela}}/periodos/1900/variaveis/{{variavel}}?localidades=N1[all]&classificacao={{classificacao}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "agregados",
+            "{{tabela}}",
+            "periodos",
+            "1900",
+            "variaveis",
+            "{{variavel}}"
+          ],
+          "query": [
+            {
+              "key": "localidades",
+              "value": "N1[all]"
+            },
+            {
+              "key": "classificacao",
+              "value": "{{classificacao}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08 - Consultar variável inexistente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test(\"Variável inexistente não retorna sucesso\", function () {",
+              "    pm.expect(pm.response.code).to.be.within(400, 599);",
+              "});",
+              "",
+              "pm.test(\"Status HTTP 500 - comportamento observado\", function () {",
+              "    pm.response.to.have.status(500);",
+              "});",
+              "",
+              "pm.test(\"Resposta de erro em formato JSON\", function () {",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test(\"Estrutura da resposta de erro válida\", function () {",
+              "    const erro = pm.response.json();",
+              "",
+              "    pm.expect(erro.statusCode).to.eql(pm.response.code);",
+              "    pm.expect(erro.message).to.be.a(\"string\").and.not.be.empty;",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/agregados/{{tabela}}/periodos/{{ano}}/variaveis/999999?localidades=N1[all]&classificacao={{classificacao}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "agregados",
+            "{{tabela}}",
+            "periodos",
+            "{{ano}}",
+            "variaveis",
+            "999999"
+          ],
+          "query": [
+            {
+              "key": "localidades",
+              "value": "N1[all]"
+            },
+            {
+              "key": "classificacao",
+              "value": "{{classificacao}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://servicodados.ibge.gov.br/api/v3"
+    },
+    {
+      "key": "tabela",
+      "value": "3939"
+    },
+    {
+      "key": "ano",
+      "value": "2025"
+    },
+    {
+      "key": "variavel",
+      "value": "105"
+    },
+    {
+      "key": "localidades",
+      "value": "N3[all]"
+    },
+    {
+      "key": "classificacao",
+      "value": "79[2670]"
+    },
+    {
+      "key": "primeiroAnoDisponivel",
+      "value": ""
+    },
+    {
+      "key": "ultimoAnoDisponivel",
+      "value": ""
+    },
+    {
+      "key": "periodosHistoricos",
+      "value": ""
+    },
+    {
+      "key": "totalUFs",
+      "value": ""
+    },
+    {
+      "key": "anoTotalUFs",
+      "value": ""
+    }
+  ]
+}
