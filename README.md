@@ -12,7 +12,7 @@ O dashboard integrado ao Postman Visualizer apresentou 234.251.041 cabeças em 2
 
 ## Execução
 
-Importe a coleção JSON entregue com o desafio no Postman, selecione Run collection e execute as oito requisições na ordem apresentada, com uma iteração e sem environment. O ano principal é configurável na variável ano (2025). A série histórica usa os seis últimos períodos disponíveis. Abra a requisição 05 e selecione Visualize após a execução.
+Baixe a [coleção Postman](postman/Brazilian_Cattle_Analytics.postman_collection.json) pelo botão Raw do GitHub e importe o JSON no Postman, selecione Run collection e execute as oito requisições na ordem apresentada, com uma iteração e sem environment. O ano principal é configurável na variável ano (2025). A série histórica usa os seis últimos períodos disponíveis. Abra a requisição 05 e selecione Visualize após a execução.
 
 ## Documentação
 
@@ -20,6 +20,10 @@ Importe a coleção JSON entregue com o desafio no Postman, selecione Run collec
 - [Testes e resultados](docs/TESTS.md)
 - [Exemplo de resposta histórica](examples/historical-response.json)
 - [Roteiro da demonstração](docs/WEBINAR.md)
+
+## Reprodução independente
+
+A execução de referência foi realizada no workspace de desenvolvimento. A reimportação em um workspace limpo e a nova execução ainda precisam ser validadas. Os 57 testes incluem respostas negativas esperadas; aprovação não significa que todos os endpoints retornam HTTP 200.
 
 ## Limitações
 
